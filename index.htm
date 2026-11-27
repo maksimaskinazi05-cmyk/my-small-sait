@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Сокращатель ссылок PRO</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  :root {
+    --bg-grad: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+    --card-bg: #ffffff;
+    --text-main: #000000;
+    --border: #000000;
+    --btn-main: #1e3c72;
+    --accent: #27ae60;
+    --danger: #e74c3c;
+  }
+
+  body.dark {
+    --bg-grad: linear-gradient(135deg, #000000 0%, #111111 100%);
+    --card-bg: #000000;
+    --text-main: #ffffff;
+    --border: #ffffff;
+    --btn-main: #d4af37;
+    --accent: #2ecc71;
+    --danger: #ff4757;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: var(--bg-grad);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    transition: background 0.3s;
+  }
+  .card {
+    background: var(--card-bg);
+    border-radius: 20px;
+    padding: 30px;
+    max-width: 650px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    position: relative;
+    transition: background 0.3s;
+  }
+  
+  .theme-toggle {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: none;
+    border: 2px solid var(--border);
+    color: var(--text-main);
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    transition: all 0.2s;
+  }
+  .theme-toggle:hover {
+    background: var(--border);
+    color: var(--card-bg);
+  }
+
+  h1 { font-size: 24px; color: var(--text-main); margin-bottom: 25px; text-align: center; }
+  
+  label { display: block; font-size: 14px; color: var(--text-main); margin-bottom: 6px; font-weight: bold; }
+  
+  input[type="text"], select {
+    width: 100%; 
+    padding: 12px; 
+    border: 2px solid var(--border);
+    border-radius: 10px; 
+    font-size: 15px; 
+    font-family: inherit;
+    color: var(--text-main); 
+    background: var(--card-bg);
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus, select:focus { 
+    outline: none; 
+    border-color: var(--btn-main); 
+  }
+  
+  .row { display: flex; gap: 15px; margin-top: 15px; }
+  .row > div { flex: 1; }
+  
+  .btn {
+    width: 100%; 
+    padding: 14px; 
+    margin-top: 20px; 
+    border: 2px solid transparent;
+    border-radius: 10px; 
+    font-size: 16px; 
+    font-weight: bold;
+    cursor: pointer; 
+    transition: transform 0.1s, opacity 0.2s; 
+    color: #ffffff; 
+    background: var(--btn-main);
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:hover { opacity: 0.9; }
+  
+  .error { 
+    color: var(--danger); 
+    font-size: 14px; 
+    margin-top: 15px; 
+    text-align: center; 
+    min-height: 20px; 
+    font-weight: bold; 
+  }
+  
+  .result-box {
+    display: none;
+    margin-top: 25px;
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 20px;
+    border: 2px solid var(--border);
+    text-align: center;
+  }
+  .result-box.active { display: block; }
+  
+  .short-link { 
+    font-size: 18px; 
+    font-weight: bold; 
+    color: var(--text-main); 
+    word-break: break-all; 
+    margin-bottom: 15px; 
+  }
+  .short-link a { 
+    color: var(--btn-main); 
+    text-decoration: none; 
+  }
+  .short-link a:hover { 
+    text-decoration: underline; 
+  }
+  
+  .qr-wrapper { margin: 15px 0; display: flex; justify-content: center; }
+  .qr-wrapper img, .qr-wrapper canvas { 
+    border-radius: 8px; 
+    border: 2px solid var(--border); 
+    background: #ffffff; 
+  }
+  
+  .btn-copy { 
+    background: var(--accent); 
+    margin-top: 10px; 
+  }
+  
+  .history-header { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: flex-end; 
+    margin-top: 35px; 
+    border-bottom: 2px solid var(--border); 
+    padding-bottom: 10px; 
+    margin-bottom: 20px; 
+  }
+  .history-title { 
+    font-size: 18px; 
+    color: var(--text-main); 
+    font-weight: bold; 
+  }
+  
+  .btn-export { 
+    background: none; 
+    border: 2px solid var(--border); 
+    color: var(--text-main); 
+    padding: 6px 12px; 
+    border-radius: 8px; 
+    cursor: pointer; 
+    font-size: 13px; 
+    font-weight: bold; 
+    transition: all 0.2s;
+  }
+  .btn-export:hover { 
+    background: var(--border); 
+    color: var(--card-bg); 
+  }
+
+  .history-list { list-style: none; max-height: 350px; overflow-y: auto; padding-right: 5px; }
+  
+  .history-item {
+    background: var(--card-bg); 
+    border-radius: 8px; 
+    padding: 15px;
+    margin-bottom: 12px; 
+    font-size: 14px; 
+    border: 2px solid var(--border);
+    display: flex; 
+    flex-direction: column; 
+    gap: 10px;
+  }
+  
+  .history-item .top-row { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    gap: 15px; 
+  }
+  .history-item .orig { 
+    color: var(--text-main); 
+    font-weight: bold; 
+    text-overflow: ellipsis; 
+    overflow: hidden; 
+    white-space: nowrap; 
+    flex: 1; 
+  }
+  .history-item .short { 
+    color: var(--btn-main); 
+    font-weight: bold; 
+    cursor: pointer; 
+    text-decoration: none; 
+  }
+  .history-item .short:hover { 
+    text-decoration: underline; 
+  }
+  
+  .history-item .bottom-row { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    font-size: 13px; 
+    color: var(--text-main); 
+    font-weight: bold; 
+  }
+  .stats { display: flex; gap: 15px; }
+  
+  .history-actions { display: flex; gap: 10px; }
+  .action-btn { 
+    background: none; 
+    border: none; 
+    cursor: pointer; 
+    font-size: 18px; 
+    color: var(--text-main); 
+    padding: 0; 
+    transition: transform 0.1s; 
+  }
+  .action-btn:active { transform: scale(0.9); }
+  .action-btn:hover { color: var(--btn-main); }
+  .action-btn.delete:hover { color: var(--danger); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <button class="theme-toggle" id="themeBtn">🌙 Тема</button>
+    <h1>Сокращатель PRO</h1>
+    
+    <label for="url-input">Введите длинную ссылку:</label>
+    <input type="text" id="url-input" placeholder="https://example.com/long/link">
+
+    <div class="row">
+      <div>
+        <label for="custom-code">Свой код (если нужно):</label>
+        <input type="text" id="custom-code" placeholder="Например: mylink" maxlength="15">
+      </div>
+      <div>
+        <label for="expiry">Время жизни:</label>
+        <select id="expiry">
+          <option value="0">Навсегда</option>
+          <option value="3600000">1 час</option>
+          <option value="86400000">24 часа</option>
+          <option value="604800000">7 дней</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn" id="shortenBtn">Сократить</button>
+    <div class="error" id="error"></div>
+
+    <div class="result-box" id="resultBox">
+      <div class="short-link" id="shortLinkText"></div>
+      <div class="qr-wrapper" id="qrWrapper"></div>
+      <button class="btn btn-copy" id="copyBtn">Скопировать ссылку</button>
+    </div>
+
+    <div id="historySection" style="display: none;">
+      <div class="history-header">
+        <div class="history-title">Ваши ссылки</div>
+        <button class="btn-export" id="exportBtn">Скачать CSV</button>
+      </div>
+      <ul class="history-list" id="historyList"></ul>
+    </div>
+  </div>
+
+  <script>
+    const urlInput = document.getElementById('url-input');
+    const customCodeInput = document.getElementById('custom-code');
+    const expirySelect = document.getElementById('expiry');
+    const shortenBtn = document.getElementById('shortenBtn');
+    const resultBox = document.getElementById('resultBox');
+    const shortLinkText = document.getElementById('shortLinkText');
+    const qrWrapper = document.getElementById('qrWrapper');
+    const errorEl = document.getElementById('error');
+    const historyList = document.getElementById('historyList');
+    const historySection = document.getElementById('historySection');
+    const copyBtn = document.getElementById('copyBtn');
+    const themeBtn = document.getElementById('themeBtn');
+    const exportBtn = document.getElementById('exportBtn');
+
+    function generateQR(text) {
+      qrWrapper.innerHTML = '';
+      try {
+        const qr = qrcode(0, 'M');
+        qr.addData(unescape(encodeURIComponent(text)));
+        qr.make();
+        
+        const count = qr.getModuleCount();
+        const size = 150;
+        const cellSize = size / count;
+        
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        
+        ctx.fillStyle = '#000000';
+        for (let row = 0; row < count; row++) {
+          for (let col = 0; col < count; col++) {
+            if (qr.isDark(row, col)) {
+              ctx.fillRect(col * cellSize, row * cellSize, cellSize, cellSize);
+            }
+          }
+        }
+        qrWrapper.appendChild(canvas);
+      } catch (e) {
+        qrWrapper.textContent = 'Ошибка QR';
+      }
+    }
+
+    const currentTheme = localStorage.getItem('theme');
+    if (currentTheme === 'dark') {
+      document.body.classList.add('dark');
+      themeBtn.textContent = '☀️ Тема';
+    }
+    themeBtn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      if (document.body.classList.contains('dark')) {
+        localStorage.setItem('theme', 'dark');
+        themeBtn.textContent = '☀️ Тема';
+      } else {
+        localStorage.setItem('theme', 'light');
+        themeBtn.textContent = '🌙 Тема';
+      }
+    });
+
+    function getDB() {
+      const db = localStorage.getItem('shortener_db_pro');
+      return db ? JSON.parse(db) : {};
+    }
+    function saveDB(db) {
+      localStorage.setItem('shortener_db_pro', JSON.stringify(db));
+    }
+    function getShortUrl(code) {
+      return window.location.href.split('#')[0] + '#' + code;
+    }
+
+    function renderHistory() {
+      const db = getDB();
+      const codes = Object.keys(db);
+      historyList.innerHTML = '';
+      
+      if (codes.length === 0) {
+        historySection.style.display = 'none';
+        return;
+      }
+      historySection.style.display = 'block';
+
+      codes.reverse().forEach(code => {
+        const item = db[code];
+        const li = document.createElement('li');
+        li.className = 'history-item';
+        const shortUrl = getShortUrl(code);
+        const safeOrig = item.url.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        
+        let status = "Навсегда";
+        if (item.expires) {
+          if (Date.now() > item.expires) {
+            status = "Истекла";
+          } else {
+            const hours = Math.round((item.expires - Date.now()) / 3600000);
+            status = hours > 0 ? `Осталось: ${hours} ч.` : `Осталось: < 1 ч.`;
+          }
+        }
+
+        li.innerHTML = `
+          <div class="top-row">
+            <span class="orig" title="${safeOrig}">${safeOrig}</span>
+            <a href="${shortUrl}" class="short" target="_blank">#${code}</a>
+          </div>
+          <div class="bottom-row">
+            <div class="stats">
+              <span>👁 ${item.clicks || 0} переходов</span>
+              <span>⏳ ${status}</span>
+            </div>
+            <div class="history-actions">
+              <button class="action-btn" onclick="copyHistoryLink('${shortUrl}')" title="Копировать">📋</button>
+              <button class="action-btn delete" onclick="deleteLink('${code}')" title="Удалить">✖</button>
+            </div>
+          </div>
+        `;
+        historyList.appendChild(li);
+      });
+    }
+
+    shortenBtn.addEventListener('click', () => {
+      errorEl.textContent = '';
+      let url = urlInput.value.trim();
+      let customCode = customCodeInput.value.trim();
+      const expiryMs = parseInt(expirySelect.value);
+
+      if (!url) {
+        errorEl.textContent = 'Введите ссылку!';
+        return;
+      }
+
+      if (!/^(https?:\/\/|mailto:|tel:)/i.test(url)) {
+        url = 'https://' + url;
+      }
+      if (/^https?:\/\//i.test(url)) {
+        try { new URL(url); } catch (e) {
+          errorEl.textContent = 'Некорректный адрес сайта';
+          return;
+        }
+      }
+
+      const db = getDB();
+      let code = customCode;
+
+      if (customCode) {
+        if (!/^[a-zA-Z0-9_-]+$/.test(customCode)) {
+          errorEl.textContent = 'Свой код: только буквы и цифры (без пробелов)';
+          return;
+        }
+        if (db[customCode]) {
+          errorEl.textContent = 'Этот код уже занят!';
+          return;
+        }
+      } else {
+        // Генерируем короткий код из 4 символов
+        code = Math.random().toString(36).substring(2, 6);
+        while (db[code]) {
+          code = Math.random().toString(36).substring(2, 6);
+        }
+      }
+
+      const expires = expiryMs > 0 ? Date.now() + expiryMs : null;
+
+      db[code] = { url: url, clicks: 0, expires: expires, created: Date.now() };
+      saveDB(db);
+
+      const shortUrl = getShortUrl(code);
+      shortLinkText.innerHTML = `<a href="${shortUrl}" target="_blank">${shortUrl}</a>`;
+      
+      generateQR(shortUrl);
+      resultBox.classList.add('active');
+      
+      urlInput.value = '';
+      customCodeInput.value = '';
+      renderHistory();
+    });
+
+    copyBtn.addEventListener('click', () => {
+      const linkElement = shortLinkText.querySelector('a');
+      if (linkElement) {
+        navigator.clipboard.writeText(linkElement.href).then(() => {
+          const originalText = copyBtn.textContent;
+          copyBtn.textContent = 'Скопировано!';
+          setTimeout(() => copyBtn.textContent = originalText, 2000);
+        });
+      }
+    });
+
+    window.copyHistoryLink = function(url) {
+      navigator.clipboard.writeText(url).then(() => alert('Ссылка скопирована!'));
+    };
+
+    window.deleteLink = function(code) {
+      if (confirm('Удалить эту ссылку?')) {
+        const db = getDB();
+        delete db[code];
+        saveDB(db);
+        renderHistory();
+      }
+    };
+
+    exportBtn.addEventListener('click', () => {
+      const db = getDB();
+      let csv = 'Короткий код,Оригинальная ссылка,Клики,Дата создания,Статус\n';
+      
+      for (const code in db) {
+        const item = db[code];
+        const date = new Date(item.created).toLocaleDateString('ru-RU');
+        let status = item.expires && Date.now() > item.expires ? 'Истекла' : 'Активна';
+        csv += `"${code}","${item.url}",${item.clicks || 0},"${date}","${status}"\n`;
+      }
+
+      const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'history.csv';
+      link.click();
+    });
+
+    function checkRedirect() {
+      const hash = window.location.hash.substring(1);
+      if (hash) {
+        const db = getDB();
+        if (db[hash]) {
+          const item = db[hash];
+          if (item.expires && Date.now() > item.expires) {
+            errorEl.textContent = 'Срок действия ссылки истек!';
+            return;
+          }
+          item.clicks = (item.clicks || 0) + 1;
+          saveDB(db);
+          window.location.href = item.url;
+        } else {
+          errorEl.textContent = 'Ссылка не найдена!';
+        }
+      }
+    }
+
+    checkRedirect();
+    renderHistory();
+  </script>
+</body>
+</html>
